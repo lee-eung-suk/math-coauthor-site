@@ -18,7 +18,7 @@
  */
 
 var SHEET_NAME  = 'comments';
-var SHEET_TITLE = '수학교육상 공동집필 — 의견 기록';
+var SHEET_TITLE = '수학교육상 공동집필 — 협의 기록';
 var HEADERS     = ['id', 'topic_id', 'author', 'body', 'created_at'];
 
 var MAX_AUTHOR = 40;
@@ -135,6 +135,22 @@ function doPost(e) {
         }
       }
       return json_({ ok: true });
+    }
+
+    if (req.action === 'import') {
+      // 이전 계정에서 옮겨 올 때 한 번만 쓴다. created_at 을 그대로 살린다.
+      var rows = req.rows || [];
+      var out = [];
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        out.push([ String(r.id || Utilities.getUuid()), clean_(r.topic_id, 80),
+                   clean_(r.author, MAX_AUTHOR), clean_(r.body, MAX_BODY),
+                   String(r.created_at || new Date().toISOString()) ]);
+      }
+      if (out.length) {
+        sh.getRange(sh.getLastRow() + 1, 1, out.length, HEADERS.length).setValues(out);
+      }
+      return json_({ ok: true, added: out.length });
     }
 
     return json_({ ok: false, error: '알 수 없는 action: ' + req.action });
