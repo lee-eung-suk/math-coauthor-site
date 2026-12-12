@@ -36,11 +36,12 @@ export const FORMAT = [
 ];
 
 // ── 협의 ──────────────────────────────────────────────
-//  status: 'done' 끝남 / 'next' 다음 차례
-//  notes  : 정리본(읽기용). 없으면 댓글로 쌓인 것만 보여 준다.
-export const MEETINGS = [
+//  여기 있는 것은 기본으로 들어가는 회차입니다.
+//  4차·5차… 는 홈페이지의 "회차 추가" 단추로 직접 넣을 수 있고,
+//  넣은 것은 구글 시트에 함께 저장됩니다.
+export const BUILTIN_MEETINGS = [
   {
-    id:'m1', no:'1차', date:'2026-08-20', status:'done',
+    id:'m1', no:'1차', date:'2026-08-20',
     title:'큰 방향 잡기',
     summary:'일반 수업·루틴을 바탕에 두고 특별한 수업을 얹는다. 대담 형식, 네 주제, 공통 서술 렌즈.',
     notes:[
@@ -63,18 +64,23 @@ export const MEETINGS = [
     ],
   },
   {
-    id:'m2', no:'2차', date:'2026-10-23', status:'done',
+    id:'m2', no:'2차', date:'2026-10-23',
     title:'분량과 차례, 사례 양식 정하기',
     summary:'수업사례당 4~6쪽, 1인당 70~100쪽. 차례는 수업별 핵심 키워드로. 인포그래픽과 말풍선 질의응답.',
     notes:[],
   },
   {
-    id:'m3', no:'3차', date:'2026-11-22', status:'next',
+    id:'m3', no:'3차', date:'2026-11-22',
     title:'각자 원고 검토',
     summary:'',
     notes:[],
   },
 ];
 
-export const nextMeeting = () =>
-  MEETINGS.find(m => m.status === 'next') || MEETINGS[MEETINGS.length - 1];
+// 날짜로 상태를 매긴다. 오늘 이후 가장 가까운 회차가 '다음 협의'.
+export function withStatus(list){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const sorted = [...list].sort((a,b) => a.date < b.date ? -1 : 1);
+  const next = sorted.find(m => new Date(m.date + 'T00:00:00') >= today);
+  return sorted.map(m => ({ ...m, status: next && m.id === next.id ? 'next' : 'done' }));
+}

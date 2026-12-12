@@ -1,4 +1,5 @@
-import { MEETINGS, AUTHORS } from './data.js';
+import { AUTHORS } from './data.js';
+import { loadMeetings, addMeeting, removeMeeting, guessNo, guessId } from './store.js';
 import { $, $$, esc, theme, toast, fmtDate, dday, footMode } from './ui.js';
 import * as CM from './comments.js';
 
@@ -6,6 +7,7 @@ theme();
 footMode(CM.isShared);
 
 const WHO = [...AUTHORS.map(a => a.name), '기타'];
+let MEETINGS = [];
 const tabsEl = $('#tabs');
 const panelEl = $('#panel');
 let counts = {};
@@ -17,8 +19,11 @@ function paintTabs(cur){
       ${esc(m.no)} 협의
       <small>${esc(fmtDate(m.date))}${counts[m.id] ? ` · ${counts[m.id]}건` : ''}</small>
     </button>`).join('');
-  $$('.tab', tabsEl).forEach(b =>
+  tabsEl.insertAdjacentHTML('beforeend',
+    '<button class="tab tab--add" id="addTab" type="button">+ 회차 추가</button>');
+  $$('.tab[data-id]', tabsEl).forEach(b =>
     b.addEventListener('click', () => show(b.dataset.id)));
+  $('#addTab').addEventListener('click', openAddForm);
 }
 
 /* ── 한 회차 ── */
@@ -33,6 +38,7 @@ function show(id){
       <h2 class="mt__title">${esc(m.no)} 협의 ― ${esc(m.title || '')}${
         m.status === 'next' ? ' <span class="mt__badge">예정</span>' : ''}</h2>
       ${m.summary ? `<p class="mt__sum">${esc(m.summary)}</p>` : ''}
+      ${m._rowId ? '<button class="mt__drop" type="button">이 회차 지우기</button>' : ''}
     </div>
     ${m.notes && m.notes.length ? `
       <p class="sec2">정리된 내용</p>
@@ -40,7 +46,48 @@ function show(id){
         `<div class="note"><b>${esc(t)}</b><p>${esc(b)}</p></div>`).join('')}</div>` : ''}
     <div class="cm" data-topic="${m.id}"></div>`;
 
+  const drop = $('.mt__drop', panelEl);
+  if(drop) drop.addEventListener('click', async () => {
+    if(!confirm(m.no + ' 협의를 목록에서 지울까요? (여기 적힌 글은 남습니다)')) return;
+    try { await removeMeeting(m); await reload(); toast('지웠습니다.'); }
+    catch(e){ toast('실패: ' + e.message); }
+  });
+
   buildComments($('.cm', panelEl), m);
+}
+
+/* ── 회차 추가 ── */
+function openAddForm(){
+  const no = guessNo(MEETINGS);
+  panelEl.innerHTML = `
+    <div class="mt__head"><h2 class="mt__title">회차 추가</h2>
+      <p class="mt__sum">4차, 5차… 협의를 직접 만들어 쓰실 수 있습니다.</p></div>
+    <form class="addf">
+      <label>회차 이름<input name="no" value="${esc(no)}" required></label>
+      <label>날짜<input name="date" type="date" required></label>
+      <label>제목 <span>(비워도 됩니다)</span><input name="title" placeholder="예) 원고 중간 점검"></label>
+      <label>한 줄 요약 <span>(비워도 됩니다)</span><input name="summary"></label>
+      <div class="addf__row">
+        <button type="submit" class="cm__send">추가</button>
+        <button type="button" class="chip" id="addCancel">취소</button>
+      </div>
+    </form>`;
+  $('#addCancel').addEventListener('click', () => show(MEETINGS[MEETINGS.length - 1].id));
+  $('.addf', panelEl).addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const btn = $('.cm__send', panelEl);
+    btn.disabled = true; btn.textContent = '추가 중…';
+    try {
+      const id = guessId(MEETINGS);
+      await addMeeting({ id, no: f.get('no').trim(), date: f.get('date'),
+                         title: f.get('title').trim(), summary: f.get('summary').trim() });
+      await reload(id); toast('회차를 추가했습니다.');
+    } catch(err){
+      toast('추가 실패: ' + err.message);
+      btn.disabled = false; btn.textContent = '추가';
+    }
+  });
 }
 
 /* ── 협의 내용 쓰기 ── */
@@ -134,10 +181,13 @@ function buildComments(host, m){
 }
 
 /* ── 시작 ── */
-CM.allCounts().then(m => { counts = m; }).catch(() => {}).finally(() => {
-  const id = location.hash.slice(1);
+async function reload(openId){
+  MEETINGS = await loadMeetings({ fresh: true });
+  try { counts = await CM.allCounts(); } catch {}
+  const id = openId || location.hash.slice(1);
   const start = MEETINGS.some(m => m.id === id)
     ? id
-    : (MEETINGS.find(m => m.status === 'next') || MEETINGS[0]).id;
+    : (MEETINGS.find(m => m.status === 'next') || MEETINGS[MEETINGS.length - 1]).id;
   show(start);
-});
+}
+reload();

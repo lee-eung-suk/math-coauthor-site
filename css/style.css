@@ -176,3 +176,17 @@ button{font:inherit;color:inherit}
   .cm__send{justify-self:stretch}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* 회차 추가 */
+.tab--add{border-style:dashed;color:var(--ink3);font-weight:700}
+.tab--add:hover{border-style:solid;border-color:var(--navy);color:var(--navy)}
+.mt__drop{margin-top:9px;border:1px solid var(--line);background:var(--bg);
+  border-radius:999px;padding:4px 13px;font-size:13.5px;color:var(--ink3);cursor:pointer}
+.mt__drop:hover{border-color:#c0392b;color:#c0392b}
+.addf{display:grid;gap:13px;max-width:460px}
+.addf label{display:grid;gap:5px;font-size:15px;font-weight:750}
+.addf label span{font-weight:500;color:var(--ink3);font-size:13.5px}
+.addf input{border:1.5px solid var(--line);border-radius:10px;background:var(--bg);
+  color:var(--ink);padding:11px 13px;font-family:inherit;font-size:16px}
+.addf input:focus{outline:none;border-color:var(--navy)}
+.addf__row{display:flex;gap:9px;align-items:center;margin-top:3px}
